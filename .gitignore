@@ -2,3 +2,4 @@
 __pycache__/
 pipeline/test_output*/
 pipeline/
+examples/
