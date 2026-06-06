@@ -47,8 +47,9 @@ A型（问答会）          B型（评审会）           C型（思考整理�
 - 🎨 **精美 HTML 输出**：手写内嵌 CSS，三色标签系统，响应式布局，打印优化
 - 🔄 **三模式自动适配**：A 型（专家问答）/ B 型（方案评审）/ C 型（个人思考）🆕
 - 🏷️ **主题智能拆分** 🆕：C 型自动识别多个独立主题，各自成章，可独立分发
+- 📦 **双模式输出** 🆕：每个会议生成两种版本——结构化纪要（快速阅读）+ 全部内容纪要（档案留存）
 - 🤖 **AI 推测标注**：所有 AI 补充内容明确标注"AI推测，仅供参考"
-- 📦 **分主题 HTML 分发** 🆕：C 型支持为每个主题单独生成 HTML，发给不同读者
+- 🐍 **自动化流水线** 🆕：pipeline.py — 一键从 transcript 到精美 HTML，含质量检查
 
 ## 快速开始
 
@@ -90,9 +91,13 @@ meeting_transcript/
 ├── transcript_by_speaker.txt
 └── transcript_full.txt
 
-meeting_Claude整理纪要.md
-meeting_Claude整理纪要.html
+meeting_Claude整理纪要.md          # 结构化版（快速阅读·精炼Q&A格式）
+meeting_Claude整理纪要.html        # 结构化版 HTML
+meeting_Claude整理纪要_全部内容.md  # 全部内容版（对话全收录·闲聊单独成章）🆕
+meeting_Claude整理纪要_全部内容.html # 全部内容版 HTML 🆕
 ```
+
+> **两种版本的区别：** `_Claude整理纪要` = 精炼结构化（结论→Q&A→行动项），方便快速阅读分发。`_Claude整理纪要_全部内容` = 对话逐条收录，闲聊单独成章，完整档案留存。
 
 #### 方式二：个人思考笔记 → 思考记录（C型）🆕
 
