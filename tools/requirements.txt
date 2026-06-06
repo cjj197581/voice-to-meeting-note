@@ -1,0 +1,6 @@
+# 依赖
+dashscope
+oss2
+python-dotenv
+requests
+openai

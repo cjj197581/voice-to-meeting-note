@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>X波段相控阵天气雷达 — 技术方案评审会纪要</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 16px; line-height: 1.85; color: #1a1a2e;
+    background: #f0f2f5;
+  }
+  .document {
+    max-width: 960px; margin: 0 auto; padding: 48px 64px;
+    background: #fff; box-shadow: 0 4px 32px rgba(0,0,0,.08);
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .doc-header {
+    text-align: center; padding: 28px 0 40px;
+    border-bottom: 3px solid #7c3aed; margin-bottom: 40px;
+  }
+  .doc-header h1 {
+    font-size: 1.85em; font-weight: 800; color: #0f172a;
+    line-height: 1.5; letter-spacing: .02em;
+  }
+  .doc-header .subtitle {
+    font-size: .95em; color: #7c3aed; font-weight: 600; margin-top: 8px;
+  }
+  .doc-header .meta-bar {
+    display: flex; justify-content: center; gap: 20px; flex-wrap: wrap;
+    margin-top: 16px; font-size: .85em; color: #64748b;
+  }
+  .doc-header .meta-bar span {
+    background: #f1f5f9; padding: 4px 14px; border-radius: 20px;
+  }
+  .doc-header .meta-bar .tag-type {
+    background: #ede9fe; color: #7c3aed; font-weight: 700;
+  }
+  .doc-header .meta-bar .tag-date {
+    background: #dbeafe; color: #1e40af; font-weight: 600;
+  }
+
+  /* Metadata Card */
+  .meta-card {
+    background: #f8fafc; border-radius: 12px; padding: 20px 24px;
+    margin: 24px 0; border: 1px solid #e2e8f0;
+    display: grid; grid-template-columns: auto 1fr; gap: 6px 20px;
+    font-size: .9em;
+  }
+  .meta-card .mk { color: #64748b; font-weight: 600; white-space: nowrap; }
+  .meta-card .mv { color: #1e293b; }
+  .meta-card .note {
+    grid-column: 1 / -1; margin-top: 10px; padding-top: 10px;
+    border-top: 1px dashed #e2e8f0; color: #94a3b8; font-size: .85em;
+  }
+
+  /* Section Headings */
+  h2 {
+    font-size: 1.45em; font-weight: 700; color: #0f172a;
+    margin: 44px 0 14px; padding: 8px 0 6px;
+    border-bottom: 2px solid #e2e8f0;
+  }
+  h2 .sec-num {
+    display: inline-block; background: #7c3aed; color: #fff;
+    width: 34px; height: 34px; line-height: 34px; text-align: center;
+    border-radius: 8px; font-size: .75em; margin-right: 10px; vertical-align: middle;
+  }
+  h3 {
+    font-size: 1.18em; font-weight: 700; color: #1e293b;
+    margin: 28px 0 8px; padding-left: 12px;
+    border-left: 4px solid #7c3aed;
+  }
+  h4 {
+    font-size: 1.05em; font-weight: 700; color: #334155; margin: 18px 0 6px;
+  }
+
+  p { margin: 10px 0; }
+  strong { color: #0f172a; }
+
+  /* Priority badges */
+  .prio {
+    display: inline-block; padding: 2px 12px; border-radius: 14px;
+    font-size: .8em; font-weight: 700;
+  }
+  .prio.high { background: #fecaca; color: #991b1b; }
+
+  /* Risk tags */
+  .risk-tag {
+    display: inline-block; padding: 2px 10px; border-radius: 10px;
+    font-size: .78em; font-weight: 700;
+  }
+  .risk-tag.high   { background: #fecaca; color: #7f1d1d; }
+  .risk-tag.medium { background: #fde68a; color: #78350f; }
+  .risk-tag.low    { background: #bbf7d0; color: #14532d; }
+
+  /* Callout boxes */
+  .callout {
+    margin: 16px 0; padding: 14px 20px; border-radius: 8px; border-left: 5px solid;
+  }
+  .callout.info  { background: #eff6ff; border-color: #3b82f6; }
+  .callout.warn  { background: #fef2f2; border-color: #ef4444; }
+  .callout.tip   { background: #f0fdf4; border-color: #22c55e; }
+  .callout.purple { background: #faf5ff; border-color: #a855f7; }
+
+  /* Blockquote (expert quotes) */
+  blockquote {
+    margin: 16px 0; padding: 16px 24px;
+    background: linear-gradient(135deg, #fef9e7, #fef3c7);
+    border-left: 5px solid #f59e0b; border-radius: 0 8px 8px 0;
+    color: #78350f;
+  }
+  blockquote strong { color: #92400e; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; margin: 14px 0; }
+  table {
+    width: 100%; border-collapse: collapse; font-size: .9em;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  }
+  thead th {
+    background: #1e293b; color: #fff; padding: 10px 14px;
+    font-weight: 600; text-align: center; white-space: nowrap;
+  }
+  thead th:first-child { border-radius: 8px 0 0 0; }
+  thead th:last-child  { border-radius: 0 8px 0 0; }
+  tbody td {
+    padding: 8px 14px; border-bottom: 1px solid #e2e8f0; vertical-align: middle;
+  }
+  tbody tr:nth-child(even) { background: #f8fafc; }
+  tbody tr:hover { background: #eef2ff; }
+  td:first-child { text-align: center; font-weight: 600; }
+
+  /* Risk table rows */
+  .risk-high   { background: #fef2f2 !important; }
+  .risk-medium { background: #fffbeb !important; }
+
+  /* Expert opinion grid */
+  .opinion-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 14px; margin: 14px 0;
+  }
+  .opinion-card {
+    border-radius: 10px; padding: 16px; border: 1px solid #e2e8f0;
+    background: #fff;
+  }
+  .opinion-card .oc-dim {
+    font-size: .78em; color: #7c3aed; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .04em; margin-bottom: 6px;
+  }
+  .opinion-card .oc-text { font-size: .9em; color: #334155; }
+
+  /* Step cards */
+  .step-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px; margin: 14px 0;
+  }
+  .step-card {
+    background: #f8fafc; border-radius: 10px; padding: 14px 16px;
+    border: 1px solid #e2e8f0; text-align: center;
+  }
+  .step-card .sc-num {
+    font-size: 1.6em; font-weight: 800; color: #7c3aed; margin-bottom: 4px;
+  }
+  .step-card .sc-text { font-size: .82em; color: #475569; }
+
+  /* Mode cards */
+  .mode-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px; margin: 14px 0;
+  }
+  .mode-card {
+    border-radius: 10px; padding: 16px; text-align: center;
+  }
+  .mode-card.clear  { background: linear-gradient(135deg, #dbeafe, #eff6ff); border: 1px solid #93c5fd; }
+  .mode-card.rain1  { background: linear-gradient(135deg, #e0e7ff, #eef2ff); border: 1px solid #a5b4fc; }
+  .mode-card.rain2  { background: linear-gradient(135deg, #f3e8ff, #faf5ff); border: 1px solid #c4b5fd; }
+  .mode-card .mn { font-size: 1.05em; font-weight: 700; margin-bottom: 6px; }
+  .mode-card.clear .mn { color: #1e40af; }
+  .mode-card.rain1 .mn { color: #3730a3; }
+  .mode-card.rain2 .mn { color: #6b21a8; }
+  .mode-card .md { font-size: .85em; color: #64748b; }
+
+  /* Conclusion list */
+  .conclusion-list { counter-reset: cl; list-style: none; padding: 0; }
+  .conclusion-list li {
+    counter-increment: cl; margin: 8px 0; padding: 10px 14px 10px 50px;
+    background: #f8fafc; border-radius: 8px; position: relative;
+    font-size: .92em;
+  }
+  .conclusion-list li::before {
+    content: counter(cl);
+    position: absolute; left: 10px; top: 10px;
+    width: 28px; height: 28px; line-height: 28px; text-align: center;
+    background: #7c3aed; color: #fff; border-radius: 50%;
+    font-size: .8em; font-weight: 700;
+  }
+
+  /* Flow steps */
+  .flow-steps {
+    display: flex; gap: 0; margin: 14px 0; align-items: center; flex-wrap: wrap;
+  }
+  .flow-step {
+    background: #ede9fe; padding: 8px 18px; border-radius: 20px;
+    font-size: .85em; font-weight: 600; color: #7c3aed; white-space: nowrap;
+  }
+  .flow-arrow { color: #a78bfa; font-size: 1.2em; margin: 0 4px; }
+
+  /* Summary footer box */
+  .summary-box {
+    margin: 40px 0 20px; padding: 22px 28px;
+    background: linear-gradient(135deg, #7c3aed, #5b21b6);
+    color: #fff; border-radius: 12px;
+  }
+  .summary-box h3 { color: #fff; border-left-color: #fbbf24; margin-top: 0; }
+  .summary-box p, .summary-box li { color: #e0e7ff; }
+  .summary-box strong { color: #fff; }
+
+  /* Spec table */
+  .spec-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 8px; margin: 12px 0;
+  }
+  .spec-item {
+    background: #f8fafc; padding: 8px 14px; border-radius: 8px;
+    font-size: .88em; display: flex; justify-content: space-between;
+  }
+  .spec-item .si-label { color: #64748b; }
+  .spec-item .si-value { color: #0f172a; font-weight: 600; }
+
+  hr { border: none; border-top: 1px solid #e2e8f0; margin: 36px 0; }
+
+  .doc-footer {
+    margin-top: 40px; padding-top: 18px;
+    border-top: 2px solid #e2e8f0; text-align: center;
+    font-size: .82em; color: #94a3b8; line-height: 1.8;
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .document { padding: 20px 16px; }
+    .doc-header h1 { font-size: 1.3em; }
+    .opinion-grid, .mode-grid, .step-grid { grid-template-columns: 1fr; }
+    .meta-card { grid-template-columns: 1fr; }
+    .meta-card .mk { margin-top: 6px; }
+  }
+
+  @media print {
+    body { background: #fff; }
+    .document { box-shadow: none; max-width: 100%; padding: 20px 32px; }
+    .summary-box { -webkit-print-color-adjust: exact; }
+    thead th { -webkit-print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<div class="document">
+
+<!-- ===== HEADER ===== -->
+<div class="doc-header">
+  <h1>X波段相控阵天气雷达<br>技术方案评审会纪要</h1>
+  <div class="subtitle">基于音频转写内容的校正性整理</div>
+  <div class="meta-bar">
+    <span class="tag-type">📋 方案评审</span>
+    <span class="tag-date">📅 2026-05-28</span>
+    <span>🎙️ 线上会议</span>
+    <span>👥 5人参会</span>
+  </div>
+</div>
+
+<!-- ===== Metadata Card ===== -->
+<div class="meta-card">
+  <span class="mk">会议性质</span><span class="mv">技术方案评审</span>
+  <span class="mk">组织单位</span><span class="mv">气象探测中心</span>
+  <span class="mk">评审专家组</span><span class="mv">李教授（雷达系统）、张主任（标定与体扫）、陈总工（信号处理与数据质量）</span>
+  <span class="mk">主持人</span><span class="mv">刘处长</span>
+  <span class="mk">汇报方</span><span class="mv">北方铭锐 · 王建国技术负责人</span>
+  <div class="note">📌 整理说明：本纪要为基于ASR转写稿的校正性整理，已校正术语35条（详见Markdown/Word版）。凡标注"AI推测，仅供参考"的内容均非会议讨论产物。正式评审结论以专家签字的评审意见书为准。</div>
+</div>
+
+<!-- ===== 一、会议概况 ===== -->
+<h2><span class="sec-num">一</span>会议概况</h2>
+
+<h3>会议背景</h3>
+<p>气象探测中心组织对北方铭锐公司研制的<strong>X波段一维相控阵天气雷达</strong>技术方案进行评审，评估其是否具备进入外场试验阶段的技术条件。</p>
+
+<h3>核心项目参数</h3>
+<div class="spec-grid">
+  <div class="spec-item"><span class="si-label">体制</span><span class="si-value">一维相控阵</span></div>
+  <div class="spec-item"><span class="si-label">频率</span><span class="si-value">9.3–9.5 GHz (X)</span></div>
+  <div class="spec-item"><span class="si-label">天线口径</span><span class="si-value">1.8m × 1.2m</span></div>
+  <div class="spec-item"><span class="si-label">T/R组件</span><span class="si-value">64单元 GaN</span></div>
+  <div class="spec-item"><span class="si-label">峰值/平均功率</span><span class="si-value">320W / 48W</span></div>
+  <div class="spec-item"><span class="si-label">双偏振</span><span class="si-value">STAR（同时收发）</span></div>
+  <div class="spec-item"><span class="si-label">脉冲压缩</span><span class="si-value">NLFM（旁瓣≤-38dB）</span></div>
+  <div class="spec-item"><span class="si-label">体扫模式</span><span class="si-value">晴空30s·降水90s·对流60s</span></div>
+</div>
+
+<h3>专家组总体判断</h3>
+<div class="callout info">
+<strong>方案原则上通过，方向正确。</strong>在NLFM脉冲压缩和STAR双偏振方面有技术亮点。但需按专家意见在<strong>一个月内完成修改</strong>并提交复审。核心待完善领域：T/R组件PAE数据补充、体扫模式仰角设置科学论证、ZDR标定方案细化、对比试验以多波束模式为主。
+</div>
+
+<hr>
+
+<!-- ===== 二、会议流程 ===== -->
+<h2><span class="sec-num">二</span>会议流程</h2>
+
+<div class="flow-steps">
+  <div class="flow-step">📊 方案汇报</div><span class="flow-arrow">→</span>
+  <div class="flow-step">❓ 专家质询</div><span class="flow-arrow">→</span>
+  <div class="flow-step">✅ 评审意见形成</div>
+</div>
+
+<div class="step-grid">
+  <div class="step-card">
+    <div class="sc-num">~15 min</div>
+    <div class="sc-text">北方铭锐王建国汇报总体设计方案：系统组成、关键指标、信号处理、体扫模式、标定体系、数据产品</div>
+  </div>
+  <div class="step-card">
+    <div class="sc-num">~35 min</div>
+    <div class="sc-text">李教授（T/R组件与信号处理）、张主任（标定与体扫）、陈总工（ZDR标定·杂波抑制·数据质量）逐一质询并交叉讨论</div>
+  </div>
+  <div class="step-card">
+    <div class="sc-num">~10 min</div>
+    <div class="sc-text">主持人总结专家意见，给出"原则通过、限期修改"的评审结论，后续形成正式评审意见书</div>
+  </div>
+</div>
+
+<hr>
+
+<!-- ===== 三、总体结论摘要 ===== -->
+<h2><span class="sec-num">三</span>总体结论摘要</h2>
+
+<ol class="conclusion-list">
+  <li><strong>方案原则上通过</strong>，但需在一个月内完成修改并提交复审。</li>
+  <li><strong>T/R组件PAE数据缺失</strong>：实测PAE约42%，但PPT中未体现，需补充到方案文档中。</li>
+  <li><strong>占空比偏保守</strong>：当前设计因APD保护考虑导致占空比较低（~15%），需评估是否可适度提升。</li>
+  <li><strong>NLFM脉冲压缩方案可行</strong>：距离旁瓣可达-38 dB以下，无需加权处理，优于传统LFM方案。</li>
+  <li><strong>体扫模式仰角设置缺乏科学论证</strong>：当前按等角度间隔分布，专家建议改为等高度间隔分布（低仰角密、高仰角疏）。</li>
+  <li><strong>ZDR标定方案不充分</strong>：仅靠太阳法不够，需补充微雨标定法（毛毛雨球形雨滴ZDR≈0的在线检验）。</li>
+  <li><strong>对比试验必须以多波束模式为主</strong>：窄发窄收仅作辅助验证，否则结论缺乏业务代表性。</li>
+  <li><strong>地物杂波滤波器必须完善</strong>：X波段对地物杂波敏感，山区部署场景下GCF性能是关键。</li>
+  <li><strong>金属球标校可行性需进一步评估</strong>：远场距离约192m，需确保系留气球稳定性（风速&lt;3 m/s + 阻尼器）。</li>
+  <li><strong>数据输出格式已兼容</strong>：支持CINRAD SA/SB和ODIM HDF5双格式，用户可选。</li>
+</ol>
+
+<hr>
+
+<!-- ===== 四、方案汇报纪要 ===== -->
+<h2><span class="sec-num">四</span>方案汇报纪要</h2>
+<p style="color:#64748b; font-size:.88em;">（以下为汇报方陈述摘要，非专家评价）</p>
+
+<h3>4.1 总体设计思想</h3>
+<p>雷达面向<strong>局地强对流天气监测预警</strong>（冰雹、雷暴大风、短时强降水），采用一维相控阵体制——方位机械扫描配合俯仰电子扫描，兼顾探测精度与成本控制。</p>
+
+<h3>4.2 关键指标</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>分系统</th><th>关键指标</th><th>数值</th></tr></thead>
+  <tbody>
+    <tr><td>天线</td><td>增益 / 波束宽度</td><td>≥38 dB / 方位1.5° 俯仰1.8°</td></tr>
+    <tr><td>发射机</td><td>固态·峰值/平均功率</td><td>320 W / 48 W</td></tr>
+    <tr><td>发射机</td><td>脉冲宽度</td><td>0.5–40 μs（可变）</td></tr>
+    <tr><td>接收机</td><td>噪声系数 / 动态范围 / 灵敏度</td><td>≤3 dB / ≥90 dB / ≈-110 dBm</td></tr>
+    <tr><td>双偏振</td><td>ZDR精度</td><td>±0.2 dB</td></tr>
+    <tr><td>T/R组件</td><td>64单元 GaN</td><td>PAE≈42%（质询时补充）</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>4.3 体扫模式设计</h3>
+<div class="mode-grid">
+  <div class="mode-card clear">
+    <div class="mn">☀️ 晴空模式</div>
+    <div class="md">30 秒一圈<br>噪声基底监测</div>
+  </div>
+  <div class="mode-card rain1">
+    <div class="mn">🌥️ 降水模式一</div>
+    <div class="md">90 秒一圈 · 12层仰角<br>层状云降水</div>
+  </div>
+  <div class="mode-card rain2">
+    <div class="mn">⛈️ 降水模式二</div>
+    <div class="md">60 秒一圈 · 14层仰角<br>强对流快速扫描</div>
+  </div>
+</div>
+<p style="font-size:.85em; color:#ef4444;">⚠️ 专家质询：仰角按等角度间隔分布缺乏科学论证，建议改为等高度间隔。</p>
+
+<h3>4.4 标定与数据</h3>
+<ul>
+  <li><strong>在线标定</strong>：内置APD雪崩管噪声源，每次体扫前自动执行（2–3s），稳定度≤0.1 dB</li>
+  <li><strong>太阳法</strong>：全链路强度标校</li>
+  <li><strong>金属球标校</strong>：需外接无人机/系留气球，远场距离约192 m</li>
+  <li><strong>数据格式</strong>：CINRAD SA/SB + ODIM HDF5</li>
+  <li><strong>产品</strong>：ZDR、KDP、水成物分类（HMC）</li>
+</ul>
+
+<hr>
+
+<!-- ===== 五、专家意见速览 ===== -->
+<h2><span class="sec-num">五</span>专家意见速览</h2>
+<p style="color:#64748b; font-size:.85em;">（30秒速览 · 详见下一章展开）</p>
+
+<div class="opinion-grid">
+  <div class="opinion-card"><div class="oc-dim">01 · T/R组件</div><div class="oc-text">PAE实测42%但PPT缺失，必须补充；占空比偏保守需评估优化</div></div>
+  <div class="opinion-card"><div class="oc-dim">02 · 脉冲压缩</div><div class="oc-text">NLFM方案可行（-38dB旁瓣），优于LFM</div></div>
+  <div class="opinion-card"><div class="oc-dim">03 · 参差PRF</div><div class="oc-text">需补充完整PRF比值和解模糊算法说明，警示鬼影回波风险</div></div>
+  <div class="opinion-card"><div class="oc-dim">04 · 体扫仰角</div><div class="oc-text">等角度间隔→等高度间隔，需科学论证重建</div></div>
+  <div class="opinion-card"><div class="oc-dim">05 · ZDR标定</div><div class="oc-text">太阳法不够，增加微雨标定法（毛毛雨球形雨滴ZDR≈0）</div></div>
+  <div class="opinion-card"><div class="oc-dim">06 · 对比试验</div><div class="oc-text">多波束为主，窄发窄收仅作辅助</div></div>
+  <div class="opinion-card"><div class="oc-dim">07 · 地物杂波</div><div class="oc-text">X波段+山区部署场景下GCF性能是关键</div></div>
+  <div class="opinion-card"><div class="oc-dim">08 · 金属球标校</div><div class="oc-text">远场~192m，需阻尼器+风速&lt;3m/s</div></div>
+  <div class="opinion-card"><div class="oc-dim">09 · 数据格式</div><div class="oc-text">CINRAD+ODIM HDF5双格式，兼容性OK</div></div>
+</div>
+
+<hr>
+
+<!-- ===== 六、专家质询意见（按主题归纳） ===== -->
+<h2><span class="sec-num">六</span>专家质询意见</h2>
+<p style="color:#64748b; font-size:.88em;">（以下是对第五节速览的详细展开，按技术主题归纳）</p>
+
+<h3>6.1 T/R组件与发射系统</h3>
+<p><strong>李教授</strong>指出：氮化镓T/R组件的PAE数据（约42%）在汇报PPT中缺失，这是方案的关键指标，必须补充。此外，当前占空比偏保守——320W峰值对应48W平均，意味着占空比约15%，低于GaN器件典型水平（≥20%）。厂家回应系因APD保护设计所致，李教授建议评估是否有优化空间。</p>
+
+<h3>6.2 脉冲压缩与信号处理</h3>
+<p><strong>李教授</strong>质询了脉冲压缩波形选择和距离旁瓣抑制水平。厂家确认采用NLFM（非线性调频），距离旁瓣≤-38 dB，无需加权——专家认可此方案优于传统LFM。</p>
+<p>参差PRF方面，李教授要求补充完整的PRF比值（3:2和4:3）及CRT解模糊算法的详细说明，并警示<strong>"鬼影回波"风险</strong>——相控阵波束切换速度远快于机械扫描，PRF处理不当会产生虚假目标。</p>
+
+<h3>6.3 体扫模式设计</h3>
+<p><strong>张主任</strong>对体扫模式仰角设置的科学性提出了<strong>根本性质疑</strong>。当前三种模式按等角度间隔分布（0.5°–19.5°），但根据雷达气象学原理，体扫应以等高度间隔为设计准则——低仰角（近地面）层间距应加密，高仰角应疏化。厂家承认当前设置"未经过科学论证"，承诺重新设计。</p>
+
+<blockquote>
+<strong>专家意见：</strong>"体扫模式的仰角设置不能随便来，要按照雷达气象学对气象观测的原始要求来设计。低仰角应该密、高仰角应该疏，这是基本原则。"
+</blockquote>
+
+<h3>6.4 标定体系</h3>
+<p><strong>张主任</strong>对内置噪声源的实现细节提出质询。厂家确认采用APD雪崩管，稳定度≤0.1 dB，每次体扫前自动执行，耗时2–3秒。</p>
+<p><strong>陈总工</strong>指出ZDR标定方案不充分：太阳法仅标定Z（全链路强度），不能标定ZDR。建议参照美国<strong>"微雨标定法"</strong>（Light Rain Calibration），利用毛毛雨中球形雨滴（ZDR≈0的理论特性）做ZDR在线检验——若实测ZDR偏离0超过±0.3 dB，则说明ZDR标定存在问题。<strong>李教授</strong>赞同此建议。</p>
+
+<h3>6.5 金属球标校可行性</h3>
+<p><strong>张主任</strong>计算了远场距离（2D²/λ≈192 m），并指出系留气球的稳定性是关键——建议加装阻尼器，且标校应在风速&lt;3 m/s条件下进行。厂家认同此限制条件。</p>
+
+<h3>6.6 地物杂波抑制与数据质量</h3>
+<p><strong>陈总工</strong>强调X波段对地物杂波更为敏感，特别是在复杂地形部署场景下，<strong>地物杂波滤波器（GCF）</strong>必须纳入方案设计。此外，陈总工提出<strong>对比试验应以多波束模式为主、窄发窄收为辅</strong>——因为实际业务运行使用的是多波束模式，仅用窄发窄收模式做评估会导致结论缺乏业务代表性。此观点获得李教授附议。</p>
+
+<hr>
+
+<!-- ===== 七、评审意见 ===== -->
+<h2><span class="sec-num">七</span>评审意见（草案）</h2>
+
+<div class="callout purple">
+<p>专家组经质询讨论，形成以下评审意见草案：</p>
+<p style="margin-top:10px;">X波段一维相控阵天气雷达技术方案总体方向正确，在NLFM脉冲压缩和STAR双偏振体制方面具有技术亮点。<strong>方案原则上通过</strong>，但须在一个月内完成以下修改并提交复审：</p>
+<ol style="margin:8px 0 0 20px;">
+  <li>补充T/R组件PAE实测数据</li>
+  <li>按等高度间隔准则重新论证体扫模式仰角设置</li>
+  <li>细化ZDR标定方案（增加微雨标定法）</li>
+  <li>将多波束模式作为对比试验的核心评估模式</li>
+  <li>完善地物杂波滤波器方案</li>
+  <li>补充参差PRF解模糊算法的完整技术说明</li>
+</ol>
+<p style="font-size:.82em; color:#a78bfa; margin-top:10px;">*以上为会议讨论的草案措辞，正式评审意见以专家签字版本为准。</p>
+</div>
+
+<hr>
+
+<!-- ===== 八、专家意见归纳 ===== -->
+<h2><span class="sec-num">八</span>专家意见归纳</h2>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>维度</th><th>核心意见</th></tr></thead>
+  <tbody>
+    <tr><td>T/R组件</td><td>补充PAE数据，评估占空比优化空间</td></tr>
+    <tr><td>信号处理</td><td>NLFM方案可行，补充参差PRF解模糊细节</td></tr>
+    <tr><td>体扫模式</td><td>等角度→等高度间隔，全面重建</td></tr>
+    <tr><td>ZDR标定</td><td>太阳法不够，增加微雨标定法</td></tr>
+    <tr><td>对比试验</td><td>多波束为主，窄发窄收仅作辅助</td></tr>
+    <tr><td>地物杂波</td><td>X波段必须完善GCF</td></tr>
+    <tr><td>金属球标校</td><td>需阻尼器+低风速保障</td></tr>
+    <tr><td>数据格式</td><td>CINRAD + ODIM HDF5，可满足兼容要求</td></tr>
+  </tbody>
+</table>
+</div>
+
+<hr>
+
+<!-- ===== 九、行动项 ===== -->
+<h2><span class="sec-num">九</span>行动项</h2>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>#</th><th>行动内容</th><th>责任方</th><th>优先级</th><th>交付物</th></tr></thead>
+  <tbody>
+    <tr><td>A01</td><td>补充T/R组件PAE（42%）数据到方案文档</td><td>北方铭锐</td><td><span class="prio high">高</span></td><td>更新后的技术方案</td></tr>
+    <tr><td>A02</td><td>评估占空比优化空间（当前~15%，GaN可达≥20%）</td><td>北方铭锐</td><td>中</td><td>占空比优化分析</td></tr>
+    <tr><td>A03</td><td>按等高度间隔准则重新设计三种体扫模式仰角设置</td><td>北方铭锐</td><td><span class="prio high">高</span></td><td>体扫模式设计文档（含科学论证）</td></tr>
+    <tr><td>A04</td><td>补充参差PRF比值和CRT解模糊算法说明</td><td>北方铭锐</td><td><span class="prio high">高</span></td><td>信号处理方案补充</td></tr>
+    <tr><td>A05</td><td>细化ZDR标定方案，增加微雨标定法</td><td>北方铭锐</td><td><span class="prio high">高</span></td><td>ZDR标定方案补充</td></tr>
+    <tr><td>A06</td><td>将多波束模式列为核心对比试验评估模式</td><td>探测中心+北方铭锐</td><td><span class="prio high">高</span></td><td>修订后的对比试验方案</td></tr>
+    <tr><td>A07</td><td>完善地物杂波滤波器（GCF）方案</td><td>北方铭锐</td><td><span class="prio high">高</span></td><td>GCF算法设计+仿真</td></tr>
+    <tr><td>A08</td><td>评估金属球标校气球稳定性（阻尼器+风速&lt;3m/s）</td><td>北方铭锐</td><td>中</td><td>可行性分析报告</td></tr>
+    <tr><td>A09</td><td>补充天线罩A型夹层结构电性能仿真数据</td><td>北方铭锐</td><td>中</td><td>电性能仿真报告</td></tr>
+    <tr><td>A10</td><td>提交修改后的完整方案</td><td>北方铭锐</td><td><span class="prio high">高</span></td><td>修订版技术方案（一个月内）</td></tr>
+    <tr><td>A11</td><td>撰写正式评审意见书并发专家确认</td><td>探测中心·刘处长</td><td><span class="prio high">高</span></td><td>正式评审意见书（签字版）</td></tr>
+    <tr><td>A12</td><td>研究微雨标定法参考文献，提供厂家参考</td><td>李教授</td><td>中</td><td>文献清单</td></tr>
+    <tr><td>A13</td><td>将ZDR标定建议纳入行业测试规范初稿</td><td>探测中心·张主任</td><td>低</td><td>规范修订建议</td></tr>
+  </tbody>
+</table>
+</div>
+
+<hr>
+
+<!-- ===== 十、风险提示 ===== -->
+<h2><span class="sec-num">十</span>风险提示与待确认事项</h2>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>#</th><th>风险/待确认项</th><th>等级</th><th>影响</th><th>应对建议</th></tr></thead>
+  <tbody>
+    <tr class="risk-high">
+      <td>R01</td>
+      <td>占空比提升可能导致T/R组件散热裕度不足</td>
+      <td><span class="risk-tag high">高</span></td>
+      <td>热耗散增加约33%，需重新评估热设计</td>
+      <td>提升占空比前先做热仿真</td>
+    </tr>
+    <tr class="risk-high">
+      <td>R02</td>
+      <td>系留气球晃动难以量化保证</td>
+      <td><span class="risk-tag high">高</span></td>
+      <td>晃动>0.1°可能影响Z值标定精度</td>
+      <td>要求实测角位移数据，明确风速阈值</td>
+    </tr>
+    <tr class="risk-medium">
+      <td>R03</td>
+      <td>体扫仰角重建可能影响硬件调试进度</td>
+      <td><span class="risk-tag medium">中</span></td>
+      <td>增加1–2周软件/硬件调整</td>
+      <td>先确认软件可配置性，再评估硬件改动</td>
+    </tr>
+    <tr class="risk-medium">
+      <td>R04</td>
+      <td>微雨标定法可用天气窗口有限</td>
+      <td><span class="risk-tag medium">中</span></td>
+      <td>可能影响外场标定排期</td>
+      <td>预留至少2周弹性标定窗口</td>
+    </tr>
+    <tr class="risk-medium">
+      <td>R05</td>
+      <td>参差PRF鬼影回波在强对流场景下可能加剧</td>
+      <td><span class="risk-tag medium">中</span></td>
+      <td>虚假回波导致降水估算偏差</td>
+      <td>增加鬼影回波抑制专门章节</td>
+    </tr>
+    <tr class="risk-medium">
+      <td>R06</td>
+      <td>转写稿关键数值可能存在单位/量纲错误</td>
+      <td><span class="risk-tag medium">中</span></td>
+      <td>dB vs dBm混淆影响方案理解</td>
+      <td>厂家提交修改方案时逐项确认</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<hr>
+
+<!-- ===== 十一、阶段性推进计划 ===== -->
+<h2><span class="sec-num">十一</span>阶段性推进计划 <span style="font-size:.75em; color:#ef4444;">⚠️ AI推测，仅供参考</span></h2>
+
+<div class="callout warn">
+<strong>注意：</strong>本节内容并非来自会议讨论，而是AI基于会议结论、行动项和典型研发节奏所做的推测性规划。
+</div>
+
+<div class="step-grid">
+  <div class="step-card">
+    <div class="sc-num">第1–2周</div>
+    <div class="sc-text"><strong>方案补充修订</strong><br>补充PAE数据、参差PRF说明、GCF方案、天线罩仿真；重新设计体扫模式仰角</div>
+  </div>
+  <div class="step-card">
+    <div class="sc-num">第2–3周</div>
+    <div class="sc-text"><strong>标定方案细化</strong><br>编写微雨标定法操作流程、金属球标校稳定性分析、ZDR标定方案补充</div>
+  </div>
+  <div class="step-card">
+    <div class="sc-num">第3–4周</div>
+    <div class="sc-text"><strong>对比试验方案修订</strong><br>将多波束模式列为核心评估模式，修订试验方案并征求专家意见</div>
+  </div>
+  <div class="step-card">
+    <div class="sc-num">第4周末</div>
+    <div class="sc-text"><strong>方案复审</strong><br>提交修订版方案，专家组复审确认是否满足外场试验准入条件</div>
+  </div>
+</div>
+
+<hr>
+
+<!-- ===== Summary Box ===== -->
+<div class="summary-box">
+<h3>📌 评审结论</h3>
+<p>X波段一维相控阵天气雷达技术方案<strong>方向正确、原则上通过</strong>。NLFM脉冲压缩和STAR双偏振是技术亮点。</p>
+<p style="margin-top:8px;">需在一个月内完成<strong>6项关键修改</strong>：</p>
+<ol>
+  <li>补充T/R组件PAE实测数据</li>
+  <li>按等高度间隔准则重新论证体扫模式仰角设置</li>
+  <li>细化ZDR标定方案（增加微雨标定法）</li>
+  <li>将多波束模式作为对比试验核心评估模式</li>
+  <li>完善地物杂波滤波器方案</li>
+  <li>补充参差PRF解模糊算法完整技术说明</li>
+</ol>
+</div>
+
+<!-- ===== Footer ===== -->
+<div class="doc-footer">
+  <p>纪要整理日期：2026-05-28 &nbsp;|&nbsp; 数据来源：ASR语音转写稿（经术语校正35条）</p>
+  <p>整理说明：本纪要为基于ASR转写稿的校正性整理。正式评审结论以专家签字的评审意见书为准。</p>
+  <p>凡标注"AI推测，仅供参考"的内容（推进计划、应对建议、交付物），均非会议讨论产物，仅供后续工作参考。</p>
+  <p style="margin-top:6px; font-size:.78em;">📎 术语校正详情见 Markdown/Word 版 &nbsp;|&nbsp; Skill: voice-to-meeting-note v3.0</p>
+</div>
+
+</div>
+</body>
+</html>
